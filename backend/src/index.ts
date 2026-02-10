@@ -14,7 +14,7 @@ const app = express();
 
 // 安全中间件
 app.use(helmet({
-  contentSecurityPolicy: isProduction,
+  contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false,
 }));
 
