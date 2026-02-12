@@ -1,17 +1,43 @@
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
+import { ref, watch, computed, onErrorCaptured } from 'vue';
 import { queryBuilderConfig } from './config';
 import { convertToBackendFormat, isQueryValid, countRules } from './utils/converter';
 import ResultPanel from './components/ResultPanel.vue';
 
-const currentQuery = ref<any>([]);
+// 初始化为符合组件期望的格式
+const currentQuery = ref<any>({
+  levelOperators: [
+    { identifier: 'AND', level: 0 }
+  ],
+  rules: []
+});
 const sqlResult = ref('');
 const esResult = ref<object | null>(null);
 const loading = ref(false);
 const error = ref('');
+const componentError = ref(false);
 
-const hasRules = computed(() => isQueryValid(currentQuery.value));
-const rulesCount = computed(() => countRules(currentQuery.value));
+// 捕获组件错误
+onErrorCaptured((err) => {
+  console.error('Query Builder Error:', err);
+  componentError.value = true;
+  return false;
+});
+
+const hasRules = computed(() => {
+  try {
+    return isQueryValid(currentQuery.value);
+  } catch {
+    return false;
+  }
+});
+const rulesCount = computed(() => {
+  try {
+    return countRules(currentQuery.value);
+  } catch {
+    return 0;
+  }
+});
 
 let debounceTimer: ReturnType<typeof setTimeout>;
 
@@ -62,7 +88,12 @@ watch(currentQuery, () => {
 }, { deep: true });
 
 function resetQuery() {
-  currentQuery.value = [];
+  currentQuery.value = {
+    levelOperators: [
+      { identifier: 'AND', level: 0 }
+    ],
+    rules: []
+  };
   sqlResult.value = '';
   esResult.value = null;
   error.value = '';

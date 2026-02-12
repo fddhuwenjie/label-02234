@@ -9,10 +9,13 @@ interface QueryBuilderRule {
   children?: QueryBuilderRule[];
 }
 
-interface QueryBuilderOutput {
+// 组件输出可能是对象格式或数组格式
+interface QueryBuilderOutputObject {
   levelOperators: Array<{ identifier: string; level: number }>;
   rules: QueryBuilderRule[];
 }
+
+type QueryBuilderOutput = QueryBuilderOutputObject | QueryBuilderRule[] | any;
 
 interface BackendRule {
   field: string;
@@ -29,12 +32,35 @@ interface BackendRuleGroup {
 const NO_VALUE_OPERATORS = ['is_null', 'is_not_null'];
 
 /**
+ * 规范化查询数据，处理不同格式的输入
+ */
+function normalizeQuery(query: QueryBuilderOutput): QueryBuilderOutputObject {
+  // 空值或非对象
+  if (!query || typeof query !== 'object') {
+    return { levelOperators: [], rules: [] };
+  }
+  
+  // 如果是数组格式（组件可能直接返回规则数组）
+  if (Array.isArray(query)) {
+    return { levelOperators: [], rules: query };
+  }
+  
+  // 对象格式
+  return {
+    levelOperators: Array.isArray(query.levelOperators) ? query.levelOperators : [],
+    rules: Array.isArray(query.rules) ? query.rules : []
+  };
+}
+
+/**
  * 将 vue3-advanced-query-builder 的输出转换为后端 API 格式
  */
 export function convertToBackendFormat(query: QueryBuilderOutput): BackendRuleGroup {
-  const topLevelOperator = query.levelOperators.find(op => op.level === 0);
+  const normalized = normalizeQuery(query);
+  
+  const topLevelOperator = normalized.levelOperators.find(op => op.level === 0);
   const combinator = (topLevelOperator?.identifier?.toLowerCase() || 'and') as 'and' | 'or';
-  const rules = convertRules(query.rules, query.levelOperators);
+  const rules = convertRules(normalized.rules, normalized.levelOperators);
   
   return { combinator, rules };
 }
@@ -69,19 +95,20 @@ function convertRules(
         continue;
       }
       
-      let value = rule.value;
+      let value: string | number | string[] | number[] = rule.value;
       
       // 处理 in 操作符
       if (rule.operator === 'in' && typeof value === 'string') {
-        value = value.split(',').map(v => v.trim()).filter(v => v) as any;
-        if ((value as string[]).length === 0) continue;
+        const parts = value.split(',').map(v => v.trim()).filter(v => v);
+        if (parts.length === 0) continue;
+        value = parts;
       }
       
       // 处理 between 操作符
       if (rule.operator === 'between' && typeof value === 'string') {
         const parts = value.split(',').map(v => v.trim()).filter(v => v);
         if (parts.length !== 2) continue;
-        value = parts as any;
+        value = parts;
       }
       
       result.push({
@@ -99,11 +126,13 @@ function convertRules(
  * 检查查询是否有效（至少有一个完整的规则）
  */
 export function isQueryValid(query: QueryBuilderOutput): boolean {
-  if (!query || !query.rules || query.rules.length === 0) {
+  const normalized = normalizeQuery(query);
+  
+  if (normalized.rules.length === 0) {
     return false;
   }
   
-  return hasCompleteRule(query.rules);
+  return hasCompleteRule(normalized.rules);
 }
 
 function hasCompleteRule(rules: QueryBuilderRule[]): boolean {
@@ -123,8 +152,8 @@ function hasCompleteRule(rules: QueryBuilderRule[]): boolean {
  * 统计完整规则数量
  */
 export function countRules(query: QueryBuilderOutput): number {
-  if (!query || !query.rules) return 0;
-  return countCompleteRules(query.rules);
+  const normalized = normalizeQuery(query);
+  return countCompleteRules(normalized.rules);
 }
 
 function countCompleteRules(rules: QueryBuilderRule[]): number {
