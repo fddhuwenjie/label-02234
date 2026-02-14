@@ -30,6 +30,17 @@ docker-compose down
 
 API 文档：http://localhost:8082/api-docs
 
+## 界面设计说明
+
+本项目采用纯 CSS + 内联 SVG 图标的设计方案，未使用外部图片资源。
+
+设计特点：
+- 深色主题界面，减少视觉疲劳
+- 渐变色和阴影效果提升层次感
+- 响应式布局，适配不同屏幕尺寸
+- 所有图标使用内联 SVG，无需加载外部图片
+- 动画效果使用 CSS transition/animation 实现
+
 ## 题目内容
 
 ### 项目简介
