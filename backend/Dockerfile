@@ -29,6 +29,10 @@ RUN npm install --omit=dev && npm cache clean --force
 # Copy built files from builder
 COPY --from=builder /app/dist ./dist
 
+# Copy config files
+COPY fields-config.json ./
+COPY .env.example ./.env
+
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001

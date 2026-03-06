@@ -1,3 +1,8 @@
+import { config as dotenvConfig } from 'dotenv';
+
+// 加载 .env 文件（需在读取 process.env 之前）
+dotenvConfig();
+
 // 环境配置
 export const config = {
   // 服务器配置

@@ -53,9 +53,14 @@ export const queryBuilderConfig = {
     { 
       name: '状态', 
       identifier: 'status', 
-      type: 'text',
+      type: 'select',
       icon: '🏷️',
-      placeholder: '请输入状态 (active/inactive/banned)',
+      placeholder: '请选择状态',
+      options: [
+        { value: 'active', label: '活跃' },
+        { value: 'inactive', label: '未激活' },
+        { value: 'banned', label: '已封禁' }
+      ],
       operators: ['eq', 'neq', 'in', 'is_null', 'is_not_null']
     },
     { 
@@ -91,13 +96,6 @@ export const queryBuilderConfig = {
       operators: ['eq', 'neq', 'contains', 'not_contains', 'in', 'is_null', 'is_not_null']
     }
   ]
-};
-
-// 中文文案配置
-export const translations = {
-  addRule: '添加条件',
-  addGroup: '添加条件组',
-  removeRules: '清空所有'
 };
 
 // 操作符映射：组件标识符 -> 后端标识符

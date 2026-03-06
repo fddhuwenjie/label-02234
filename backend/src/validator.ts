@@ -3,19 +3,17 @@ import { RuleGroup, Rule, isRuleGroup } from './types';
 import { AppError, ErrorCode } from './errors';
 import { config } from './config';
 import { logger } from './logger';
+import { getValidFieldNames, getValidOperatorNames } from './fields-loader';
 
-// 允许的操作符
-const VALID_OPERATORS = [
-  '=', '!=', '<', '<=', '>', '>=',
-  'contains', 'not_contains', 'starts_with', 'ends_with',
-  'is_null', 'is_not_null', 'in', 'not_in', 'between'
-];
+// 允许的操作符（从配置加载）
+function getValidOperators(): string[] {
+  return getValidOperatorNames();
+}
 
-// 允许的字段名（可配置）
-const VALID_FIELDS = [
-  'username', 'email', 'age', 'status', 
-  'created_at', 'balance', 'level', 'tags'
-];
+// 允许的字段名（从配置加载）
+function getValidFields(): string[] {
+  return getValidFieldNames();
+}
 
 // XSS 过滤配置
 const xssOptions = {
@@ -42,12 +40,12 @@ function validateRule(rule: Rule): void {
     throw new AppError(ErrorCode.INVALID_FIELD, '字段名不能为空');
   }
   
-  if (!VALID_FIELDS.includes(rule.field)) {
+  if (!getValidFields().includes(rule.field)) {
     throw new AppError(ErrorCode.INVALID_FIELD, `不支持的字段: ${rule.field}`);
   }
 
   // 验证操作符
-  if (!rule.operator || !VALID_OPERATORS.includes(rule.operator)) {
+  if (!rule.operator || !getValidOperators().includes(rule.operator)) {
     throw new AppError(ErrorCode.INVALID_OPERATOR, `不支持的操作符: ${rule.operator}`);
   }
 

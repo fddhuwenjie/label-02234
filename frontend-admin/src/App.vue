@@ -399,23 +399,26 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 
 /* ===== 规则容器 ===== */
 .builder-container .qb-rules-container {
+  display: flex !important;
+  flex-direction: column !important;
   gap: 16px !important;
-  margin-bottom: 16px !important;
+  margin-bottom: 20px !important;
 }
 
 /* ===== 规则行 ===== */
 .builder-container .qb-rule {
   display: flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 12px !important;
+  gap: 0 !important;
   background: #171717 !important;
   border: 1px solid #2a2a2a !important;
   border-radius: 10px !important;
-  padding: 16px 18px !important;
-  margin: 0 !important;
+  padding: 14px 18px !important;
+  margin: 0 0 4px 0 !important;
   transition: all 0.2s ease !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+  overflow: hidden !important;
 }
 
 .builder-container .qb-rule:hover {
@@ -447,7 +450,8 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 
 /* ===== 规则容器（输入区域） ===== */
 .builder-container .qb-rule-container {
-  flex: 1 !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
   justify-content: flex-start !important;
 }
 
@@ -493,7 +497,8 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   color: #fafafa !important;
   padding: 12px 14px !important;
   font-size: 14px !important;
-  min-width: 180px !important;
+  min-width: 80px !important;
+  width: 100% !important;
   transition: all 0.15s ease !important;
 }
 
@@ -581,25 +586,56 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 /* ===== 删除按钮 ===== */
 .builder-container .qb-rule-actions {
   margin-left: auto !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  align-self: center !important;
 }
 
 .builder-container .qb-rule-actions button,
 .builder-container .qb-rule-actions--delete {
   width: 36px !important;
   height: 36px !important;
+  min-width: 36px !important;
   padding: 0 !important;
-  background: transparent !important;
-  border: 1px solid transparent !important;
+  background: rgba(239, 68, 68, 0.1) !important;
+  border: 1px solid rgba(239, 68, 68, 0.25) !important;
   border-radius: 8px !important;
-  color: #4a4a4a !important;
-  opacity: 0.6 !important;
+  color: #ef4444 !important;
+  opacity: 1 !important;
+  transition: all 0.15s ease !important;
+  font-size: 0 !important;
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  vertical-align: middle !important;
+  align-self: center !important;
+}
+
+.builder-container .qb-rule-actions button::after,
+.builder-container .qb-rule-actions--delete::after {
+  content: '✕' !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #ef4444 !important;
+  line-height: 1 !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
 }
 
 .builder-container .qb-rule-actions button:hover,
 .builder-container .qb-rule-actions--delete:hover {
-  background: rgba(239, 68, 68, 0.12) !important;
-  border-color: rgba(239, 68, 68, 0.3) !important;
-  opacity: 1 !important;
+  background: rgba(239, 68, 68, 0.2) !important;
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.15) !important;
+}
+
+.builder-container .qb-rule-actions button:hover::after,
+.builder-container .qb-rule-actions--delete:hover::after {
+  color: #f87171 !important;
 }
 
 /* ===== 嵌套组 ===== */
@@ -625,16 +661,12 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   left: auto !important;
 }
 
-/* ===== 拖拽手柄 ===== */
+/* ===== 拖拽手柄 - 隐藏以保持左右对称 ===== */
 .builder-container .qb-rule-handle {
-  width: 20px !important;
-  opacity: 0.4 !important;
-  filter: invert(1) !important;
-  transition: opacity 0.15s !important;
-}
-
-.builder-container .qb-rule:hover .qb-rule-handle {
-  opacity: 0.7 !important;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
 }
 
 /* ===== 移动端适配 ===== */
