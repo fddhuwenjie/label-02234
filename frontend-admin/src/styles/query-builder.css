@@ -18,8 +18,9 @@
   background: var(--bg-card) !important;
   border: 1px solid var(--border) !important;
   border-radius: 12px !important;
-  padding: 20px !important;
+  padding: 16px !important;
   box-shadow: none !important;
+  overflow: hidden !important;
 }
 
 /* ===== 规则容器 ===== */
@@ -39,11 +40,12 @@
   background: var(--bg-page) !important;
   border: 1px solid var(--border) !important;
   border-radius: 10px !important;
-  padding: 12px 14px !important;
+  padding: 10px 12px !important;
   margin: 0 !important;
   transition: all 0.15s ease !important;
   box-shadow: var(--shadow-sm) !important;
   overflow: hidden !important;
+  max-width: 100% !important;
 }
 
 .builder-container .qb-rule:hover {
@@ -57,11 +59,12 @@
   background: var(--blue-light) !important;
   border: 1px solid var(--blue-border) !important;
   border-radius: 6px !important;
-  padding: 8px 12px !important;
+  padding: 6px 10px !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   color: #1d4ed8 !important;
   white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }
 
 /* ===== 操作符选择区域 ===== */
@@ -72,7 +75,7 @@
 
 .builder-container .qb-rule-operator select {
   width: auto !important;
-  min-width: 90px !important;
+  min-width: 80px !important;
 }
 
 /* ===== 规则容器（输入区域） ===== */

@@ -186,7 +186,7 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   animation: spin 0.8s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.card-body { padding: 20px; }
+.card-body { padding: 20px; max-height: 600px; overflow-y: auto; }
 
 /* ========== Error Alert ========== */
 .alert-error {
