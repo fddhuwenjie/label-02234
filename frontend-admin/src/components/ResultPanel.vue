@@ -9,7 +9,7 @@ const props = defineProps<{
 const activeTab = ref<'sql' | 'es'>('sql');
 const copied = ref(false);
 
-const formattedES = computed(() => 
+const formattedES = computed(() =>
   props.esQuery ? JSON.stringify(props.esQuery, null, 2) : ''
 );
 
@@ -23,7 +23,6 @@ async function copyToClipboard(text: string) {
 
 <template>
   <div class="result-panel">
-    <!-- Tabs -->
     <div class="tabs-bar">
       <div class="tabs">
         <button :class="['tab', { active: activeTab === 'sql' }]" @click="activeTab = 'sql'">
@@ -43,16 +42,15 @@ async function copyToClipboard(text: string) {
       </div>
     </div>
 
-    <!-- Code Block -->
     <div class="code-wrapper">
       <div class="code-block">
         <div class="code-header">
           <div class="code-lang">
-            <span class="lang-indicator"></span>
+            <span class="lang-dot"></span>
             {{ activeTab === 'sql' ? 'SQL' : 'JSON' }}
           </div>
-          <button 
-            class="copy-btn" 
+          <button
+            class="copy-btn"
             @click="copyToClipboard(activeTab === 'sql' ? sql : formattedES)"
             :disabled="!(activeTab === 'sql' ? sql : formattedES)">
             <svg v-if="!copied" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -80,58 +78,49 @@ async function copyToClipboard(text: string) {
   flex-direction: column;
 }
 
-/* Tabs */
 .tabs-bar {
   padding: 14px 18px;
-  border-bottom: 1px solid var(--c-border);
+  border-bottom: 1px solid var(--border, #e2e8f0);
 }
 
 .tabs {
   display: inline-flex;
-  background: var(--c-bg-3);
-  border: 1px solid var(--c-border);
+  background: var(--bg-elevated, #f1f5f9);
+  border: 1px solid var(--border, #e2e8f0);
   border-radius: 8px;
-  padding: 4px;
+  padding: 3px;
 }
 
 .tab {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
+  gap: 7px;
+  padding: 8px 16px;
   font-size: 13px;
   font-weight: 600;
   background: transparent;
   border: none;
   border-radius: 6px;
-  color: var(--c-text-3);
+  color: var(--text-muted, #94a3b8);
   cursor: pointer;
   transition: all 0.15s;
 }
 
-.tab svg {
-  width: 16px;
-  height: 16px;
-}
+.tab svg { width: 15px; height: 15px; }
 
-.tab:hover {
-  color: var(--c-text-2);
-}
+.tab:hover { color: var(--text-secondary, #475569); }
 
 .tab.active {
-  background: var(--c-bg);
-  color: var(--c-text);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  background: var(--bg-card, #fff);
+  color: var(--text-primary, #0f172a);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
-/* Code Block */
-.code-wrapper {
-  padding: 18px;
-}
+.code-wrapper { padding: 16px; }
 
 .code-block {
-  background: #080808;
-  border: 1px solid var(--c-border);
+  background: #1e293b;
+  border: 1px solid #334155;
   border-radius: 10px;
   overflow: hidden;
 }
@@ -140,9 +129,9 @@ async function copyToClipboard(text: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  background: linear-gradient(180deg, #111, #0a0a0a);
-  border-bottom: 1px solid var(--c-border);
+  padding: 10px 14px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
 }
 
 .code-lang {
@@ -153,57 +142,48 @@ async function copyToClipboard(text: string) {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: var(--c-text-3);
+  color: #94a3b8;
 }
 
-.lang-indicator {
-  width: 8px;
-  height: 8px;
-  background: var(--c-green);
+.lang-dot {
+  width: 7px;
+  height: 7px;
+  background: #22c55e;
   border-radius: 50%;
 }
 
 .copy-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  gap: 5px;
+  padding: 6px 12px;
   font-size: 12px;
   font-weight: 600;
-  background: var(--c-bg-3);
-  border: 1px solid var(--c-border);
+  background: #334155;
+  border: 1px solid #475569;
   border-radius: 6px;
-  color: var(--c-text-2);
+  color: #cbd5e1;
   cursor: pointer;
   transition: all 0.15s;
 }
 
-.copy-btn svg {
-  width: 14px;
-  height: 14px;
-}
+.copy-btn svg { width: 13px; height: 13px; }
 
 .copy-btn:hover:not(:disabled) {
-  background: var(--c-bg-4);
-  border-color: var(--c-accent);
-  color: var(--c-accent);
+  background: #475569;
+  color: #f1f5f9;
 }
 
-.copy-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+.copy-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .code-body {
-  padding: 20px;
+  padding: 18px;
   overflow: auto;
-  min-height: 200px;
+  min-height: 180px;
   max-height: 360px;
 }
 
-pre {
-  margin: 0;
-}
+pre { margin: 0; }
 
 code {
   font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', Consolas, monospace;
@@ -214,34 +194,12 @@ code {
   word-break: break-word;
 }
 
-/* Mobile */
 @media (max-width: 640px) {
-  .tabs-bar {
-    padding: 12px 14px;
-  }
-  
-  .tabs {
-    width: 100%;
-    display: flex;
-  }
-  
-  .tab {
-    flex: 1;
-    justify-content: center;
-    padding: 10px 14px;
-  }
-  
-  .code-wrapper {
-    padding: 14px;
-  }
-  
-  .code-body {
-    padding: 16px;
-    min-height: 160px;
-  }
-  
-  code {
-    font-size: 12px;
-  }
+  .tabs-bar { padding: 12px 14px; }
+  .tabs { width: 100%; display: flex; }
+  .tab { flex: 1; justify-content: center; padding: 8px 12px; }
+  .code-wrapper { padding: 12px; }
+  .code-body { padding: 14px; min-height: 140px; }
+  code { font-size: 12px; }
 }
 </style>

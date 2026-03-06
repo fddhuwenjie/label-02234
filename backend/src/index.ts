@@ -237,11 +237,16 @@ app.use((req, res) => {
 // 错误处理
 app.use(errorHandler);
 
-// 启动服务
-app.listen(config.port, () => {
-  logger.info(`Server started`, {
-    port: config.port,
-    environment: config.nodeEnv,
-    swagger: config.enableSwagger ? `http://localhost:${config.port}/api-docs` : 'disabled',
+// 导出 app 供测试使用
+export { app };
+
+// 启动服务（仅在直接运行时）
+if (require.main === module) {
+  app.listen(config.port, () => {
+    logger.info(`Server started`, {
+      port: config.port,
+      environment: config.nodeEnv,
+      swagger: config.enableSwagger ? `http://localhost:${config.port}/api-docs` : 'disabled',
+    });
   });
-});
+}
