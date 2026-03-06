@@ -75,7 +75,34 @@ function convertRules(
   const result: (BackendRule | BackendRuleGroup)[] = [];
   
   for (const rule of rules) {
-    if (rule.isGroup && rule.children && rule.children.length > 0) {
+    // 组件特性：所有规则都可能带 isGroup: true
+    // 判断是否为真正的嵌套组：isGroup 且有非空 children
+    const isRealGroup = rule.isGroup && rule.children && rule.children.length > 0;
+    
+    if (isRealGroup) {
+      // 先处理该规则自身（如果有值）
+      if (rule.identifier && rule.operator) {
+        const needsValue = !NO_VALUE_OPERATORS.includes(rule.operator);
+        if (!needsValue || (rule.value !== undefined && rule.value !== null && rule.value !== '')) {
+          const backendOperator = operatorMapping[rule.operator] || rule.operator;
+          let value: string | number | string[] | number[] = rule.value;
+          if (rule.operator === 'in' && typeof value === 'string') {
+            const parts = value.split(',').map(v => v.trim()).filter(v => v);
+            if (parts.length > 0) value = parts;
+          }
+          if (rule.operator === 'between' && typeof value === 'string') {
+            const parts = value.split(',').map(v => v.trim()).filter(v => v);
+            if (parts.length === 2) value = parts;
+          }
+          result.push({
+            field: rule.identifier,
+            operator: backendOperator,
+            value: needsValue ? value : ''
+          });
+        }
+      }
+      
+      // 再处理子规则组
       const groupOperator = levelOperators.find(op => op.level === rule.level + 1);
       const groupCombinator = (groupOperator?.identifier?.toLowerCase() || 'and') as 'and' | 'or';
       const childRules = convertRules(rule.children, levelOperators);
@@ -83,8 +110,8 @@ function convertRules(
       if (childRules.length > 0) {
         result.push({ combinator: groupCombinator, rules: childRules });
       }
-    } else if (!rule.isGroup && rule.identifier && rule.operator) {
-      // 只处理有完整数据的规则
+    } else if (rule.identifier && rule.operator) {
+      // 普通规则（包括 isGroup: true 但 children 为空的情况）
       const backendOperator = operatorMapping[rule.operator] || rule.operator;
       
       // 检查是否需要值
@@ -137,12 +164,15 @@ export function isQueryValid(query: QueryBuilderOutput): boolean {
 
 function hasCompleteRule(rules: QueryBuilderRule[]): boolean {
   for (const rule of rules) {
-    if (rule.isGroup && rule.children) {
-      if (hasCompleteRule(rule.children)) return true;
-    } else if (!rule.isGroup && rule.identifier && rule.operator) {
+    // 先检查规则自身是否有值
+    if (rule.identifier && rule.operator) {
       const needsValue = !NO_VALUE_OPERATORS.includes(rule.operator);
       if (!needsValue) return true;
       if (rule.value !== undefined && rule.value !== null && rule.value !== '') return true;
+    }
+    // 再检查子规则
+    if (rule.isGroup && rule.children) {
+      if (hasCompleteRule(rule.children)) return true;
     }
   }
   return false;
@@ -159,13 +189,16 @@ export function countRules(query: QueryBuilderOutput): number {
 function countCompleteRules(rules: QueryBuilderRule[]): number {
   let count = 0;
   for (const rule of rules) {
-    if (rule.isGroup && rule.children) {
-      count += countCompleteRules(rule.children);
-    } else if (!rule.isGroup && rule.identifier && rule.operator) {
+    // 先计算规则自身
+    if (rule.identifier && rule.operator) {
       const needsValue = !NO_VALUE_OPERATORS.includes(rule.operator);
       if (!needsValue || (rule.value !== undefined && rule.value !== null && rule.value !== '')) {
         count++;
       }
+    }
+    // 再计算子规则
+    if (rule.isGroup && rule.children) {
+      count += countCompleteRules(rule.children);
     }
   }
   return count;

@@ -76,6 +76,8 @@ async function copyToClipboard(text: string) {
 .result-panel {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .tabs-bar {
@@ -116,13 +118,16 @@ async function copyToClipboard(text: string) {
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
-.code-wrapper { padding: 16px; }
+.code-wrapper { padding: 16px; flex: 1; display: flex; flex-direction: column; }
 
 .code-block {
   background: #1e293b;
   border: 1px solid #334155;
   border-radius: 10px;
   overflow: hidden;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .code-header {
@@ -180,7 +185,7 @@ async function copyToClipboard(text: string) {
   padding: 18px;
   overflow: auto;
   min-height: 180px;
-  max-height: 360px;
+  flex: 1;
 }
 
 pre { margin: 0; }

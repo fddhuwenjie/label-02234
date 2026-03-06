@@ -2,8 +2,8 @@
 export const queryBuilderConfig = {
   // 条件组操作符（AND/OR）
   levelOperators: [
-    { name: '且 (AND)', identifier: 'AND' },
-    { name: '或 (OR)', identifier: 'OR' }
+    { name: '且', identifier: 'AND' },
+    { name: '或', identifier: 'OR' }
   ],
   
   // 规则操作符
@@ -30,7 +30,7 @@ export const queryBuilderConfig = {
       name: '用户名', 
       identifier: 'username', 
       type: 'text',
-      icon: '👤',
+      icon: '',
       placeholder: '请输入用户名',
       operators: ['eq', 'neq', 'contains', 'not_contains', 'starts_with', 'ends_with', 'is_null', 'is_not_null']
     },
@@ -38,7 +38,7 @@ export const queryBuilderConfig = {
       name: '邮箱', 
       identifier: 'email', 
       type: 'text',
-      icon: '📧',
+      icon: '',
       placeholder: '请输入邮箱',
       operators: ['eq', 'neq', 'contains', 'not_contains', 'starts_with', 'ends_with', 'is_null', 'is_not_null']
     },
@@ -46,7 +46,7 @@ export const queryBuilderConfig = {
       name: '年龄', 
       identifier: 'age', 
       type: 'number',
-      icon: '🔢',
+      icon: '',
       placeholder: '请输入年龄',
       operators: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_null', 'is_not_null']
     },
@@ -54,7 +54,7 @@ export const queryBuilderConfig = {
       name: '状态', 
       identifier: 'status', 
       type: 'select',
-      icon: '🏷️',
+      icon: '',
       placeholder: '请选择状态',
       options: [
         { value: 'active', label: '活跃' },
@@ -64,10 +64,10 @@ export const queryBuilderConfig = {
       operators: ['eq', 'neq', 'in', 'is_null', 'is_not_null']
     },
     { 
-      name: '创建时间', 
+      name: '时间', 
       identifier: 'created_at', 
       type: 'date',
-      icon: '📅',
+      icon: '',
       placeholder: '请选择日期',
       operators: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_null', 'is_not_null']
     },
@@ -75,7 +75,7 @@ export const queryBuilderConfig = {
       name: '余额', 
       identifier: 'balance', 
       type: 'number',
-      icon: '💰',
+      icon: '',
       placeholder: '请输入余额',
       operators: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_null', 'is_not_null']
     },
@@ -83,7 +83,7 @@ export const queryBuilderConfig = {
       name: '等级', 
       identifier: 'level', 
       type: 'number',
-      icon: '⭐',
+      icon: '',
       placeholder: '请输入等级',
       operators: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'is_null', 'is_not_null']
     },
@@ -91,7 +91,7 @@ export const queryBuilderConfig = {
       name: '标签', 
       identifier: 'tags', 
       type: 'text',
-      icon: '🏷️',
+      icon: '',
       placeholder: '请输入标签',
       operators: ['eq', 'neq', 'contains', 'not_contains', 'in', 'is_null', 'is_not_null']
     }

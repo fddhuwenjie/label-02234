@@ -29,8 +29,8 @@ const configLoading = ref(true);
 // 前端 fallback 配置
 const FALLBACK_CONFIG = {
   levelOperators: [
-    { name: '且 (AND)', identifier: 'AND' },
-    { name: '或 (OR)', identifier: 'OR' }
+    { name: '且', identifier: 'AND' },
+    { name: '或', identifier: 'OR' }
   ],
   ruleOperators: [
     { name: '等于', identifier: 'eq', hasInput: true },
@@ -89,7 +89,7 @@ async function loadConfig() {
           name: f.label || f.name,
           identifier: f.name,
           type: f.type,
-          icon: FIELD_ICONS[f.name] || '📋',
+          icon: '',
           placeholder: f.type === 'select' ? `请选择${f.label}` : `请输入${f.label}`,
           ...(f.options ? { options: f.options } : {}),
           operators: backendOps.length ? backendOps : (TYPE_OPERATORS[f.type] || TYPE_OPERATORS.text),

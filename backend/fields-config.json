@@ -13,7 +13,7 @@
         { "value": "banned", "label": "已封禁" }
       ]
     },
-    { "name": "created_at", "label": "创建时间", "type": "date" },
+    { "name": "created_at", "label": "时间", "type": "date" },
     { "name": "balance", "label": "余额", "type": "number" },
     { "name": "level", "label": "等级", "type": "number" },
     { "name": "tags", "label": "标签", "type": "text" }
