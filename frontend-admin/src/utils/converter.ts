@@ -105,7 +105,7 @@ function convertRules(
       // 再处理子规则组
       const groupOperator = levelOperators.find(op => op.level === rule.level + 1);
       const groupCombinator = (groupOperator?.identifier?.toLowerCase() || 'and') as 'and' | 'or';
-      const childRules = convertRules(rule.children, levelOperators);
+      const childRules = convertRules(rule.children || [], levelOperators);
       
       if (childRules.length > 0) {
         result.push({ combinator: groupCombinator, rules: childRules });
