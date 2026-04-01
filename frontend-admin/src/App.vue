@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, onErrorCaptured } from 'vue';
-import { convertToBackendFormat, isQueryValid, countRules } from './utils/converter';
+import { ref, watch, onMounted, onErrorCaptured } from 'vue';
+import { convertToBackendFormat } from './utils/queryTransformer';
 import { operatorMapping } from './config';
+import { useQueryModel } from './composables/useQueryModel';
 import ResultPanel from './components/ResultPanel.vue';
 
 // 错误码中文映射（与后端 ErrorCode 对齐）
@@ -23,7 +24,7 @@ const ERROR_CODE_MAP: Record<number, string> = {
 };
 
 // 查询构建器配置（从后端 API 加载 + 前端 fallback）
-const queryBuilderConfig = ref<any>(null);
+const queryBuilderConfig = ref<unknown>(null);
 const configLoading = ref(true);
 
 // 前端 fallback 配置
@@ -48,7 +49,7 @@ const FALLBACK_CONFIG = {
     { name: '在列表中', identifier: 'in', hasInput: true },
     { name: '介于', identifier: 'between', hasInput: true }
   ],
-  rules: [] as any[]
+  rules: [] as unknown[]
 };
 
 // 后端操作符名 → 前端 identifier 的反向映射
@@ -70,7 +71,7 @@ const FIELD_ICONS: Record<string, string> = {
   created_at: '📅', balance: '💰', level: '⭐', tags: '🏷️',
 };
 
-async function loadConfig() {
+async function loadConfig(): Promise<void> {
   try {
     const [fieldsRes, operatorsRes] = await Promise.all([
       fetch('/api/fields'),
@@ -80,17 +81,16 @@ async function loadConfig() {
     const operatorsData = await operatorsRes.json();
 
     if (fieldsData.fields?.length) {
-      const rules = fieldsData.fields.map((f: any) => {
-        // 根据后端 operators 列表中该字段类型支持的操作符，映射为前端 identifier
+      const rules = fieldsData.fields.map((f: { name: string; label?: string; type: string; options?: unknown[] }) => {
         const backendOps = operatorsData.operators
-          ?.filter((op: any) => op.types?.includes(f.type))
-          .map((op: any) => reverseOperatorMap[op.name] || op.name) || [];
+          ?.filter((op: { types?: string[]; name: string }) => op.types?.includes(f.type))
+          .map((op: { name: string }) => reverseOperatorMap[op.name] || op.name) || [];
         return {
           name: f.label || f.name,
           identifier: f.name,
           type: f.type,
           icon: '',
-          placeholder: f.type === 'select' ? `请选择${f.label}` : `请输入${f.label}`,
+          placeholder: f.type === 'select' ? `请选择${f.label || f.name}` : `请输入${f.label || f.name}`,
           ...(f.options ? { options: f.options } : {}),
           operators: backendOps.length ? backendOps : (TYPE_OPERATORS[f.type] || TYPE_OPERATORS.text),
         };
@@ -100,7 +100,6 @@ async function loadConfig() {
       throw new Error('empty fields');
     }
   } catch {
-    // fallback 到静态配置
     const { queryBuilderConfig: staticConfig } = await import('./config');
     queryBuilderConfig.value = staticConfig;
   } finally {
@@ -110,11 +109,13 @@ async function loadConfig() {
 
 onMounted(loadConfig);
 
-// 查询状态
-const currentQuery = ref<any>({
-  levelOperators: [{ identifier: 'AND', level: 0 }],
-  rules: []
-});
+const {
+  currentQuery,
+  hasRules,
+  rulesCount,
+  resetQuery: resetQueryModel
+} = useQueryModel();
+
 const sqlResult = ref('');
 const esResult = ref<object | null>(null);
 const loading = ref(false);
@@ -125,12 +126,9 @@ onErrorCaptured((err) => {
   return false;
 });
 
-const hasRules = computed(() => { try { return isQueryValid(currentQuery.value); } catch { return false; } });
-const rulesCount = computed(() => { try { return countRules(currentQuery.value); } catch { return 0; } });
-
 let debounceTimer: ReturnType<typeof setTimeout>;
 
-async function convertQuery() {
+async function convertQuery(): Promise<void> {
   if (!hasRules.value) {
     sqlResult.value = '';
     esResult.value = null;
@@ -184,11 +182,8 @@ watch(currentQuery, () => {
   debounceTimer = setTimeout(convertQuery, 500);
 }, { deep: true });
 
-function resetQuery() {
-  currentQuery.value = {
-    levelOperators: [{ identifier: 'AND', level: 0 }],
-    rules: []
-  };
+function resetQuery(): void {
+  resetQueryModel();
   sqlResult.value = '';
   esResult.value = null;
   errorInfo.value = null;

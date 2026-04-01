@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { convertToBackendFormat, isQueryValid, countRules } from '../utils/converter';
+import { convertToBackendFormat, isQueryValid, countRules } from '../utils/queryTransformer';
 
 describe('convertToBackendFormat', () => {
   it('应将简单规则转换为后端格式', () => {
