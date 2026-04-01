@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { convertToBackendFormat, isQueryValid, countRules } from '../utils/converter';
+import { convertToBackendFormat as newConvertToBackendFormat } from '../utils/queryTransformer';
+import { isQueryValid as newIsQueryValid, countRules as newCountRules } from '../composables/useQueryModel';
 
 describe('convertToBackendFormat', () => {
   it('应将简单规则转换为后端格式', () => {
@@ -174,5 +176,96 @@ describe('countRules', () => {
 
   it('空查询应返回 0', () => {
     expect(countRules(null)).toBe(0);
+  });
+});
+
+describe('重构兼容性验证', () => {
+  it('convertToBackendFormat 新旧实现应输出完全一致', () => {
+    const testCases = [
+      {
+        levelOperators: [{ identifier: 'AND', level: 0 }],
+        rules: [{ identifier: 'username', operator: 'eq', value: 'test', level: 0 }],
+      },
+      {
+        levelOperators: [{ identifier: 'OR', level: 0 }],
+        rules: [
+          { identifier: 'status', operator: 'eq', value: 'active', level: 0 },
+          { identifier: 'status', operator: 'eq', value: 'inactive', level: 0 },
+        ],
+      },
+      {
+        levelOperators: [{ identifier: 'AND', level: 0 }],
+        rules: [
+          { identifier: 'email', operator: 'is_null', value: '', level: 0 },
+        ],
+      },
+      {
+        levelOperators: [
+          { identifier: 'AND', level: 0 },
+          { identifier: 'OR', level: 1 },
+        ],
+        rules: [
+          {
+            isGroup: true,
+            level: 0,
+            children: [
+              { identifier: 'status', operator: 'eq', value: 'active', level: 1 },
+              { identifier: 'status', operator: 'eq', value: 'inactive', level: 1 },
+            ],
+          },
+        ],
+      },
+    ];
+
+    for (const testCase of testCases) {
+      const oldResult = convertToBackendFormat(testCase);
+      const newResult = newConvertToBackendFormat(testCase);
+      expect(newResult).toEqual(oldResult);
+    }
+  });
+
+  it('isQueryValid 新旧实现应输出完全一致', () => {
+    const testCases = [
+      {
+        levelOperators: [{ identifier: 'AND', level: 0 }],
+        rules: [{ identifier: 'username', operator: 'eq', value: 'test', level: 0 }],
+      },
+      { levelOperators: [], rules: [] },
+      {
+        levelOperators: [{ identifier: 'AND', level: 0 }],
+        rules: [{ identifier: 'username', operator: 'eq', value: '', level: 0 }],
+      },
+      {
+        levelOperators: [{ identifier: 'AND', level: 0 }],
+        rules: [{ identifier: 'email', operator: 'is_null', value: '', level: 0 }],
+      },
+    ];
+
+    for (const testCase of testCases) {
+      const oldResult = isQueryValid(testCase);
+      const newResult = newIsQueryValid(testCase);
+      expect(newResult).toBe(oldResult);
+    }
+  });
+
+  it('countRules 新旧实现应输出完全一致', () => {
+    const testCases = [
+      {
+        levelOperators: [{ identifier: 'AND', level: 0 }],
+        rules: [
+          { identifier: 'username', operator: 'eq', value: 'test', level: 0 },
+          { identifier: 'age', operator: 'gt', value: 18, level: 0 },
+          { identifier: 'email', operator: 'eq', value: '', level: 0 },
+        ],
+      },
+      null,
+      { levelOperators: [], rules: [] },
+    ];
+
+    for (const testCase of testCases) {
+      const oldResult = countRules(testCase);
+      const newResult = newCountRules(testCase);
+      expect(newResult).toBe(oldResult);
+    }
   });
 });

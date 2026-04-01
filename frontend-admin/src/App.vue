@@ -1,33 +1,23 @@
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, onErrorCaptured } from 'vue';
-import { convertToBackendFormat, isQueryValid, countRules } from './utils/converter';
+import { ref, watch, onMounted, onErrorCaptured } from 'vue';
+import { useQueryModel, type QueryBuilderConfig } from './composables/useQueryModel';
+import { convertQueryToSqlAndEs, type ErrorInfo } from './utils/queryTransformer';
 import { operatorMapping } from './config';
 import ResultPanel from './components/ResultPanel.vue';
 
-// 错误码中文映射（与后端 ErrorCode 对齐）
-const ERROR_CODE_MAP: Record<number, string> = {
-  1000: '服务器内部错误',
-  1001: '请求参数验证失败',
-  2001: '查询结构无效',
-  2002: '无效的组合器（需为 AND/OR）',
-  2003: '无效的操作符',
-  2004: '无效的字段名',
-  2005: '无效的字段值',
-  2006: '查询嵌套层级过深',
-  2007: '单组规则数量过多',
-  2008: '查询条件不能为空',
-  3001: 'SQL 转换失败',
-  3002: 'ES DSL 转换失败',
-  4001: '请求频率超限，请稍后重试',
-  4002: '输入包含非法字符',
+const TYPE_OPERATORS: Readonly<Record<string, string[]>> = {
+  text: ['eq', 'neq', 'contains', 'not_contains', 'starts_with', 'ends_with', 'is_null', 'is_not_null'],
+  number: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_null', 'is_not_null'],
+  date: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_null', 'is_not_null'],
+  select: ['eq', 'neq', 'in', 'is_null', 'is_not_null'],
 };
 
-// 查询构建器配置（从后端 API 加载 + 前端 fallback）
-const queryBuilderConfig = ref<any>(null);
-const configLoading = ref(true);
+const reverseOperatorMap: Record<string, string> = {};
+for (const [k, v] of Object.entries(operatorMapping)) {
+  reverseOperatorMap[v] = k;
+}
 
-// 前端 fallback 配置
-const FALLBACK_CONFIG = {
+const FALLBACK_CONFIG: QueryBuilderConfig = {
   levelOperators: [
     { name: '且', identifier: 'AND' },
     { name: '或', identifier: 'OR' }
@@ -48,29 +38,13 @@ const FALLBACK_CONFIG = {
     { name: '在列表中', identifier: 'in', hasInput: true },
     { name: '介于', identifier: 'between', hasInput: true }
   ],
-  rules: [] as any[]
+  rules: []
 };
 
-// 后端操作符名 → 前端 identifier 的反向映射
-const reverseOperatorMap: Record<string, string> = {};
-for (const [k, v] of Object.entries(operatorMapping)) {
-  reverseOperatorMap[v] = k;
-}
+const queryBuilderConfig = ref<QueryBuilderConfig | null>(null);
+const configLoading = ref(true);
 
-// 后端字段类型 → 可用前端操作符
-const TYPE_OPERATORS: Record<string, string[]> = {
-  text: ['eq', 'neq', 'contains', 'not_contains', 'starts_with', 'ends_with', 'is_null', 'is_not_null'],
-  number: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_null', 'is_not_null'],
-  date: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_null', 'is_not_null'],
-  select: ['eq', 'neq', 'in', 'is_null', 'is_not_null'],
-};
-
-const FIELD_ICONS: Record<string, string> = {
-  username: '👤', email: '📧', age: '🔢', status: '🏷️',
-  created_at: '📅', balance: '💰', level: '⭐', tags: '🏷️',
-};
-
-async function loadConfig() {
+async function loadConfig(): Promise<void> {
   try {
     const [fieldsRes, operatorsRes] = await Promise.all([
       fetch('/api/fields'),
@@ -81,7 +55,6 @@ async function loadConfig() {
 
     if (fieldsData.fields?.length) {
       const rules = fieldsData.fields.map((f: any) => {
-        // 根据后端 operators 列表中该字段类型支持的操作符，映射为前端 identifier
         const backendOps = operatorsData.operators
           ?.filter((op: any) => op.types?.includes(f.type))
           .map((op: any) => reverseOperatorMap[op.name] || op.name) || [];
@@ -100,9 +73,8 @@ async function loadConfig() {
       throw new Error('empty fields');
     }
   } catch {
-    // fallback 到静态配置
     const { queryBuilderConfig: staticConfig } = await import('./config');
-    queryBuilderConfig.value = staticConfig;
+    queryBuilderConfig.value = staticConfig as QueryBuilderConfig;
   } finally {
     configLoading.value = false;
   }
@@ -110,27 +82,21 @@ async function loadConfig() {
 
 onMounted(loadConfig);
 
-// 查询状态
-const currentQuery = ref<any>({
-  levelOperators: [{ identifier: 'AND', level: 0 }],
-  rules: []
-});
+const { currentQuery, hasRules, rulesCount, resetQuery: resetQueryModel } = useQueryModel();
+
 const sqlResult = ref('');
 const esResult = ref<object | null>(null);
 const loading = ref(false);
-const errorInfo = ref<{ code?: number; message: string; detail?: string } | null>(null);
+const errorInfo = ref<ErrorInfo | null>(null);
 
 onErrorCaptured((err) => {
   console.error('Query Builder Error:', err);
   return false;
 });
 
-const hasRules = computed(() => { try { return isQueryValid(currentQuery.value); } catch { return false; } });
-const rulesCount = computed(() => { try { return countRules(currentQuery.value); } catch { return 0; } });
-
 let debounceTimer: ReturnType<typeof setTimeout>;
 
-async function convertQuery() {
+async function convertQuery(): Promise<void> {
   if (!hasRules.value) {
     sqlResult.value = '';
     esResult.value = null;
@@ -140,38 +106,10 @@ async function convertQuery() {
   loading.value = true;
   errorInfo.value = null;
   try {
-    const backendQuery = convertToBackendFormat(currentQuery.value);
-    if (backendQuery.rules.length === 0) {
-      sqlResult.value = '';
-      esResult.value = null;
-      loading.value = false;
-      return;
-    }
-    const [sqlRes, esRes] = await Promise.all([
-      fetch('/api/convert/sql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(backendQuery)
-      }),
-      fetch('/api/convert/es', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(backendQuery)
-      })
-    ]);
-    const sqlData = await sqlRes.json();
-    const esData = await esRes.json();
-    if (sqlData.success) {
-      sqlResult.value = sqlData.sql;
-    } else {
-      const code = sqlData.error?.code;
-      errorInfo.value = {
-        code,
-        message: ERROR_CODE_MAP[code] || sqlData.error?.message || '转换失败',
-        detail: sqlData.error?.details,
-      };
-    }
-    if (esData.success) esResult.value = esData.query;
+    const result = await convertQueryToSqlAndEs(currentQuery.value);
+    sqlResult.value = result.sqlResult;
+    esResult.value = result.esResult;
+    errorInfo.value = result.errorInfo;
   } catch {
     errorInfo.value = { message: '网络连接失败，请检查后端服务是否运行' };
   } finally {
@@ -184,11 +122,8 @@ watch(currentQuery, () => {
   debounceTimer = setTimeout(convertQuery, 500);
 }, { deep: true });
 
-function resetQuery() {
-  currentQuery.value = {
-    levelOperators: [{ identifier: 'AND', level: 0 }],
-    rules: []
-  };
+function resetQuery(): void {
+  resetQueryModel();
   sqlResult.value = '';
   esResult.value = null;
   errorInfo.value = null;
